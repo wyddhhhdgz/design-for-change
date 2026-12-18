@@ -3,6 +3,50 @@
 <title>Design for Change | Liu Kehan</title>
 <style>
 body{background:#121414;color:#faf9f5;font:16px system-ui;margin:0}main{width:min(1080px,92vw);margin:5vh auto}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1{font-size:clamp(25px,4vw,45px);font-weight:500;letter-spacing:-.04em;margin:10px 0}span{color:#c3d4c7}video{display:block;width:100%;max-height:72vh;aspect-ratio:1080/608;background:black;margin:20px 0}a{color:inherit;text-underline-offset:5px}a:hover{color:#c6f09e}
-</style><main><header><h1>Design for Change</h1><span>Liu Kehan &nbsp; / &nbsp; 01:57</span></header>
-<video controls playsinline preload="metadata" src="../video.mp4#t=0.1" aria-label="Design for Change by Liu Kehan"></video>
+select{background:#202623;color:white;border:1px solid #66766d;border-radius:6px;padding:8px;margin-right:12px}</style><main><header><h1>Design for Change</h1><span>Liu Kehan &nbsp; / &nbsp; 01:57</span></header>
+<p><select id="quality" aria-label="Video quality"><option>Original · 1080 × 608</option><option>Data saver</option></select> <span id="status" role="status">Loading original…</span></p>
+<video controls playsinline preload="metadata" aria-label="Design for Change by Liu Kehan"></video>
+<script>
+const v=document.querySelector('video'),q=document.querySelector('select'),s=document.querySelector('#status');
+let fallback=false,blobURL;
+function use(url){v.src=url;v.load()}
+async function assemble(){
+ if(fallback||q.selectedIndex)return;
+ fallback=true;
+ try{
+ const parts=[];
+ for(let i=0;i<8;i++){
+ if(q.selectedIndex)return;
+ s.textContent='Loading original · '+(i+1)+'/8';
+ const res=await fetch('part'+i+'.bin');
+ if(!res.ok)throw Error();
+ parts.push(await res.blob());
+ }
+ const file=new Blob(parts,{type:'video/mp4'});
+ if(file.size!==134020677)throw Error();
+ blobURL=URL.createObjectURL(file);
+ if(!q.selectedIndex)use(blobURL);
+ }catch{if(!q.selectedIndex)s.textContent='Try Data saver or download the original.'}
+ finally{fallback=false}
+}
+async function original(){
+ s.textContent='Loading original…';
+ if(blobURL)return use(blobURL);
+ try{
+ await navigator.serviceWorker.register('./sw.js');
+ await navigator.serviceWorker.ready;
+ if(!navigator.serviceWorker.controller)await new Promise((resolve,reject)=>{
+ navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
+ setTimeout(reject,3500);
+ });
+ if(!q.selectedIndex)use('original.mp4');
+ }catch{assemble()}
+}
+v.onloadedmetadata=()=>s.textContent=q.selectedIndex?'Data saver':'Original quality';
+v.onerror=()=>{if(!q.selectedIndex&&!blobURL)assemble();else s.textContent='Please download the original.'};
+q.onchange=()=>{if(q.selectedIndex){s.textContent='Loading…';use('../video.mp4')}else original()};
+original();
+</script>
+
 <footer><a href="../">View portfolio (PDF)</a><a href="https://github.com/wyddhhhdgz/design-for-change/releases/download/video-v1/video.task.mp4">Download original (128 MiB)</a></footer></main></html>
+
